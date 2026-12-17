@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering hours cross-check cheat sheet</title>
+<meta name="claude:search" content="Interactive cheat sheet for cross-checking engineering man-hour estimates in design-and-build offers for industry, food and pharma, district heating and water treatment projects. Pick project size, type, greenfield or brownfield and engineering scope, override any cost item by hand, and read the typical cost split as a table and Sankey diagram with euro values, with engineering share and discipline split between process, piping and mechanical, and E&I. Benchmark tool, estimating lookup, cost breakdown calculator.">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2327;--mute:#5d676e;--line:#dcdad3;--acc:#0b5d8a;--ok:#1d7a46;--warn:#b45309;--bad:#b3261e;
+--c-pr:#0b5d8a;--c-pm:#3b8fc2;--c-ei:#86c1e6;--c-pe:#9aa9b5;--c-ia:#1a8a8a;--c-mg:#c98a1b;--c-su:#5f8f7b;--c-cu:#b5677a;--c-ov:#8b6fb3;--c-tot:#4a545b}
+@media (prefers-color-scheme:dark){:root{--bg:#15191c;--card:#1e2428;--ink:#e8eaeb;--mute:#9aa5ac;--line:#343c42;--acc:#6bb6e3;--ok:#5cc48a;--warn:#e7a04a;--bad:#f0857d;
+--c-pr:#3f9bd1;--c-pm:#74b9e4;--c-ei:#b3d9f1;--c-pe:#7f8d98;--c-ia:#4fbdbd;--c-mg:#dba445;--c-su:#7fb09b;--c-cu:#d68fa0;--c-ov:#a892cf;--c-tot:#aab3b9}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:22px;line-height:1.2;margin:6px 0 4px}h2{font-size:16px;margin:0 0 10px}
+p{margin:6px 0}.mute{color:var(--mute);font-size:13px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+a{color:var(--acc)}.num{font-variant-numeric:tabular-nums}
+select,input[type=number],input[type=text]{width:100%;margin-top:3px;padding:9px 8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.btn{margin-top:8px;padding:8px 12px;font:inherit;color:var(--acc);background:var(--bg);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+<h1>Engineering hours cross-check</h1>
+<p class="mute">Design &amp; build offers · industry, food &amp; pharma, district heating, water treatment · Netherlands. Draft: typical percentages are compiled from public rules of thumb, not from your own project history. Replace them with your close-out data as you collect it.</p>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.grid{grid-template-columns:1fr}}
+label.f{display:block;font-size:12px;color:var(--mute)}
+</style>
+<section id="intro">
+<h2>1 · Project choices</h2>
+<div class="grid">
+<label class="f">Project size (total incl. construction)
+<select id="size"><option value="S">Small · €0.5–2 M</option><option value="M" selected>Mid · €2–10 M</option><option value="L">Large · &gt; €10 M</option></select></label>
+<label class="f">Client / project type
+<select id="sector"><option value="ind">Industry</option><option value="fp">Food &amp; pharma</option><option value="heat">District heating</option><option value="water">Water treatment (drinking / sewage)</option></select></label>
+<label class="f">Site
+<select id="site"><option value="brown" selected>Brownfield</option><option value="green">Greenfield</option></select></label>
+<label class="f">Engineering scope
+<select id="scope"><option value="CB">Concept to basic (engineering only)</option><option value="CBDe">Concept to detailed, without realization</option><option value="CBDr">Concept to detailed, with realization</option><option value="BDe">Basic to detailed, without realization</option><option value="BDr" selected>Basic to detailed, with realization</option></select></label>
+<label class="f"><span id="budLbl">Offer value, €</span> <span id="exlbl">(example value)</span>
+<input id="budget" type="number" inputmode="numeric" min="0" step="50000" value="3000000"></label>
+<label class="f">Blended engineering sell rate, €/h (your assumption)
+<input id="rate" type="number" inputmode="numeric" min="1" step="1" value="110"></label>
+<label class="f" id="feeWrap" hidden>Your engineering value, € (empty = benchmark)
+<input id="fee" type="number" inputmode="numeric" min="0" step="5000"></label>
+<label class="f">Pre-engineering (review of client design), total hours
+<input id="preH" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></label>
+</div>
+<p class="mute" id="preOut"></p>
+<p class="mute" id="studyNote" hidden>This scope is an engineering-only offer without realization. Supply, installation, automation, site and commissioning items do not apply and are hidden. The benchmark is engineering hours as a share of the total value of the project being designed.</p>
+</section>
+
+<style>
+details.cat{border-top:1px solid var(--line);padding:8px 0}
+details.cat summary{cursor:pointer;font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.row{display:grid;grid-template-columns:1fr 46px 66px 58px;gap:6px;align-items:center;margin-top:6px;font-size:13px}
+.row .typ{color:var(--mute);font-size:12px;text-align:right}
+.row .eu,.cu .eu{font-size:12px;text-align:right;font-weight:600;white-space:nowrap}
+.cu .eu{align-self:center}
+.row input{margin-top:0;padding:7px 6px;text-align:right}
+.row.man input{border-color:var(--acc);font-weight:700}
+.hdr{color:var(--mute);font-size:11px;margin-top:2px}
+.catrow{font-weight:700;padding-bottom:6px;border-bottom:1px dashed var(--line)}
+.cu{display:grid;grid-template-columns:1fr 46px 66px 58px;gap:6px;margin-top:6px;align-items:center}
+.cu input{margin-top:0;padding:7px 6px}.cu .cv{text-align:right}
+.btn.sm{font-size:12px;padding:5px 9px}
+.cc{border-top:1px solid var(--line);padding:8px 0}
+.cch{display:grid;grid-template-columns:1fr 46px;gap:6px}.cch input{margin-top:0;font-weight:600}.cch .btn{margin-top:0;padding:0;color:var(--mute)}
+.cu .btn{margin-top:0;padding:6px 0;color:var(--mute)}
+</style>
+<section id="items">
+<h2>2 · Cost items, % of <span id="baseLbl">offer</span></h2>
+<p class="mute">Leave a field empty to use the typical value. Each category starts with a "Whole category" line showing its typical total and the total that follows from the items below it. Enter a percentage on a standard item to fix that item; the standard items you did not fill in are scaled proportionally so the total stays 100%. An item you add inside a category is taken out of that category only, so other categories keep their share. A new category takes its share from all other categories proportionally. Enter 0 for anything outside your offer.</p>
+<div class="row hdr"><span>Item</span><span style="text-align:right">Typical</span><span style="text-align:right">Your %</span><span style="text-align:right">€</span></div>
+<div id="cats"></div>
+<div id="ccats"></div>
+<button type="button" id="ccAdd" class="btn">+ Add new category</button>
+<button type="button" id="clr" class="btn">Clear all manual inputs</button>
+<p class="bad" id="over" style="font-size:13px" hidden>Your inputs do not fit: they do not add up to 100%, or the fixed items in a category are larger than the room that category has.</p>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.kpis{grid-template-columns:1fr}}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
+.kpi .big{font-size:30px;font-weight:700;line-height:1.1}
+.kpi .sub{font-size:13px;color:var(--mute)}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:8px 0 6px}
+.bar div{min-width:2px}
+.leg{display:grid;grid-template-columns:auto 1fr auto auto;gap:3px 8px;font-size:13px;align-items:center}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+</style>
+<section id="insights">
+<h2>3 · The two checks</h2>
+<div class="kpis">
+<div class="kpi"><div class="sub" id="kEngL">Engineering (3 disciplines) as share of the offer</div><div class="big num" id="kEng"></div><div class="sub num" id="kEngR"></div><div class="sub num" id="kEngH" style="margin-top:6px"></div></div>
+<div class="kpi"><div class="sub">Split between the engineering disciplines (hours)</div><div class="bar" id="kBar"></div><div class="leg num" id="kLeg"></div></div>
+</div>
+</section>
+
+<style>
+#sankey{width:100%;display:block}
+#sankey text{font-size:10.5px;fill:var(--ink)}
+#sankey .halo{paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+#sankey .gl{font-weight:600}#sankey .v{fill:var(--mute)}
+</style>
+<section id="flow">
+<h2>4 · Where the offer value goes</h2>
+<svg id="sankey" role="img" aria-label="Sankey diagram of the cost split"></svg>
+<p class="mute" id="flowNote">Band width = share of the offer.</p>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{font-size:11px;color:var(--mute);font-weight:600}
+tr.g td{font-weight:700;background:var(--bg)}
+tr.off td{color:var(--mute)}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.scroll{overflow-x:auto}.m{color:var(--acc);font-weight:700}
+</style>
+<section id="split">
+<h2>5 · Cost split table</h2>
+<div class="scroll"><table id="tbl"></table></div>
+<p class="mute"><span class="m">✎</span> = your manual value. "Typical" is the benchmark for your project choices. Hours use the engineering rate above.</p>
+</section>
+
+<style>
+.chk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.verd{margin-top:10px;font-size:13px}
+.verd div{padding:7px 9px;border-radius:8px;margin:5px 0;border:1px solid var(--line);background:var(--bg)}
+.pill{font-weight:700}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+</style>
+<section id="check">
+<h2>6 · Enter your own hours estimate</h2>
+<div class="chk">
+<label class="f">Process, h<input id="hP" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+<label class="f">Piping &amp; mech, h<input id="hM" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+<label class="f">E&amp;I, h<input id="hE" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+</div>
+<div class="verd" id="verd"></div>
+<p class="mute">Compared with the typical benchmark, not with manual values you entered for the engineering rows.</p>
+</section>
+
+<style>
+details.d{border-top:1px solid var(--line);padding:8px 0}
+details.d summary{cursor:pointer;font-weight:600;font-size:14px}
+.tag{font-size:10.5px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.tag.s{color:var(--ok)}.tag.j{color:var(--warn)}
+ol.src{padding-left:22px;font-size:13px}ol.src li{margin:5px 0}
+</style>
+<section id="db">
+<h2>7 · Lookup database behind the tool</h2>
+<p class="mute"><span class="tag s">sourced</span> = anchored on a published figure. <span class="tag j">judgement</span> = my estimate where I found no public figure; a starting point to tune.</p>
+<details class="d" open><summary>How the numbers are built</summary>
+<p class="mute">Engineering % = base by size × type factor × site factor × share of phases in scope. Discipline split = phase splits weighted by the phases in scope, shifted per type. PM engineering = a fixed fraction of engineering. Industrial automation, management, site, overhead, risk and profit are set by size and type. What is left is supply &amp; installation, distributed by a type profile. Everything is then renormalised to 100% of the offer. Pre-engineering hours are a separate item under Engineering, outside the three-discipline benchmark. For scopes without realization the offer holds only engineering, PM engineering, AK, risk and profit, and the hours benchmark is taken against the total value of the project being designed: concept + basic is 28% of full engineering, in line with a FEED at 2–3% of installed cost on large projects [1] and engineering about 25% complete after FEL 3 [12]. Low–high range on engineering = ×0.75 to ×1.35.</p></details>
+<details class="d"><summary>Engineering share of total project cost</summary><div class="scroll"><table id="dbEng"></table></div></details>
+<details class="d"><summary>Phase weights and discipline split per phase</summary><div class="scroll"><table id="dbPh"></table></div></details>
+<details class="d"><summary>Automation, management, site, overhead by size</summary><div class="scroll"><table id="dbInd"></table></div></details>
+<details class="d"><summary>Supply &amp; installation profile by project type</summary><div class="scroll"><table id="dbDir"></table></div></details>
+</section>
+
+<section id="sources">
+<h2>8 · Sources and limits</h2>
+<ol class="src">
+<li><a href="https://www.engineerlive.com/content/front-end-engineering-and-design-your-best-estimate">Engineer Live – FEED: your best estimate</a>. Engineering 10–20% of TIC; a conventional FEED 2–3% of TIC.</li>
+<li><a href="https://e-tarjome.com/storage/panel/fileuploads/2021-08-24/1629797579_E15570.pdf">Towler &amp; Sinnott, Chemical Engineering Design, ch. 7</a>. Engineering about 30% of ISBL+OSBL on small projects, 10% on large ones.</li>
+<li><a href="https://www.eng-tips.com/threads/engineering-cost-compared-to-total-cost.57917/">Eng-Tips thread, incl. Peters &amp; Timmerhaus</a>. 10% small / 7% big; 10–15% of direct cost in petrochemicals.</li>
+<li><a href="https://vkestimatingsolutions.com/2017/02/18/thumb-rules-for-engineering-costs/">VK Estimating – thumb rules</a>. 5–15% of CAPEX, high end for small and brownfield jobs.</li>
+<li><a href="https://pmworldjournal.com/article/playing-with-ratios">PM World Journal – Playing with ratios</a>. Shares of engineering: project engineering 10–12%, process 5–7%, mechanical 8–13%, piping 20–28%, electrical 7–9%, instrumentation 7–10%.</li>
+<li><a href="https://www.projectbaseline.in/Weightage-Factors-For-EPC-Projects.pdf">Project Baseline – EPC weightage factors</a>. Process 10, piping 15, mechanical 30, electrical 10, instrumentation 15; commissioning 5% of project.</li>
+<li><a href="https://journals.vilniustech.lt/index.php/JCEM/article/download/3824/3230/8383">Liao et al., J. Civil Eng. &amp; Mgmt 2012 (CII data)</a>. Piping is 45% of direct detailed-engineering hours.</li>
+<li><a href="https://www.constructiondive.com/news/report-early-construction-planning-needed-to-speed-drugs-vaccines-to-mark/594110">Construction Dive – 20 pharma projects</a>. Process equipment/piping 30.5%, CSA 13.5%, construction management 12.5%, engineering 12%, MEP 7.5%, E&amp;I 6.5%, clean utilities 5.5%.</li>
+<li><a href="https://open.rijkswaterstaat.nl/@17599/handreiking-raming-enigneeringskosten">Rijkswaterstaat – Handreiking raming engineeringskosten</a>. 20% of the base estimate for all engineering (client + contractor).</li>
+<li><a href="https://open.rijkswaterstaat.nl/publish/pages/7224/452_20191206_re_ak_voor_wog2.pdf">Rijkswaterstaat – AK for WOG</a>. AK + profit 8%, other organisation cost 5%.</li>
+<li><a href="https://maken.wikiwijs.nl/userfiles/47aa400843d987384db64979e259af9ea0bb6287.pdf">Wikiwijs – staartkosten</a>. Large contractors: site cost 6%, AK 7%, W&amp;R 5%.</li>
+<li><a href="https://drygon.netlify.com/posts/other-articles/project4.pdf">FEL phase definitions</a>. Engineering about 5–10% complete after pre-FEED, 25% after FEL 3.</li>
+<li><a href="https://projectvaluedelivery.com/_library/2019-10_complexity_brownfield_v0.pdf">Project Value Delivery – brownfield complexity</a>. More definition effort on brownfield; no percentage given.</li>
+<li><a href="https://uspeglobal.com/articles/balance-of-plant-in-power-generation/">USPE – balance of plant</a>. Detailed engineering 4–7% of CAPEX for thermal plants.</li>
+<li><a href="https://www.sciencedirect.com/science/chapter/edited-volume/abs/pii/B9780750622554500994">Lipták, Instrument Engineers' Handbook – DCS cost estimating</a>. Total control system about 10% of plant cost, roughly twice the DCS itself; hardware to non-hardware 60:40 for continuous, 50:50 for batch.</li>
+<li><a href="https://www.waterandwastewater.com/wastewater-treatment-costs-economics-budget-planning-guide/">Water &amp; Wastewater – budget planning guide</a>. Electrical and SCADA 10–20% of a treatment project budget; mechanical equipment 20–35%.</li>
+<li><a href="https://www.nationalacademies.org/read/1847/chapter/7">National Academies – assuring quality in construction</a>. No reliable general cost base exists for QA/QC.</li>
+</ol>
+<p class="mute"><b>Limits.</b> Most public figures come from large oil-and-gas or US projects and include civil/structural engineering, which here sits with the civil partner. I found no usable public percentages for QA/QC, HSE, insulation/painting/scaffolding, PM uitvoering, werkvoorbereiding, the brownfield uplift, or the discipline split per phase for €0.5–10 M Dutch installation projects; those are judgement values. Hours follow from your rate, so a wrong rate shifts hours one-for-one.</p>
+</section>
+</main>
+
+<script>
+/* ---------- lookup database ---------- */
+const DB={
+ engBase:{S:16,M:12,L:9},
+ sectorEng:{ind:1.00,fp:1.05,heat:0.80,water:1.00},
+ brownEng:1.20,
+ phaseW:{C:7,B:21,D:72},
+ split:{C:[55,25,20],B:[35,37,28],D:[10,58,32]},
+ sectorSplit:{ind:[0,0,0],fp:[0,-5,5],heat:[-3,0,3],water:[-2,-6,8]},
+ pme:0.10,
+ ia:{S:{ias:2.7,iah:3.3},M:{ias:2.25,iah:2.75},L:{ias:2.0,iah:2.5}},
+ iaSec:{ind:1,fp:1.3,heat:1,water:1.5},
+ ind:{S:{pmu:4,wvb:3,uit:5,qa:1.5,hse:1,com:3,ak:6,ri:3,wi:3},M:{pmu:3,wvb:2.5,uit:4.5,qa:1.2,hse:1,com:2.5,ak:6,ri:3,wi:3},L:{pmu:2.5,wvb:2,uit:4,qa:1,hse:0.8,com:2,ak:6,ri:3,wi:3}},
+ fpAdd:{qa:0.8,com:1},
+ direct:{ind:{eq:32,pi:27,ins:7,ei:15,cv:12,ut:7},fp:{eq:34,pi:18,ins:5,ei:11,cv:15,ut:17},heat:{eq:42,pi:19,ins:6,ei:13,cv:15,ut:5},water:{eq:28,pi:15,ins:3,ei:16,cv:33,ut:5}},
+ brownCivil:0.65, lo:0.75, hi:1.35
+};
+const NAMES={ind:'Industry',fp:'Food & pharma',heat:'District heating',water:'Water treatment'};
+const ITEMS=[
+ {k:'ePr',n:'Process engineering',s:'Process eng.',g:'eng',c:'--c-pr'},
+ {k:'ePm',n:'Piping & mechanical engineering',s:'Piping & mech. eng.',g:'eng',c:'--c-pm'},
+ {k:'eEi',n:'E&I engineering',s:'E&I eng.',g:'eng',c:'--c-ei'},
+ {k:'pme',n:'PM engineering (lead / eng. management)',s:'PM engineering',g:'eng',c:'--c-pe'},
+ {k:'ias',n:'IA software engineering & testing',s:'IA software',g:'ia',c:'--c-ia'},
+ {k:'iah',n:'IA hardware (PLC, SCADA, panels)',s:'IA hardware',g:'ia',c:'--c-ia'},
+ {k:'pmu',n:'PM uitvoering',s:'PM uitvoering',g:'mg',c:'--c-mg'},
+ {k:'wvb',n:'Werkvoorbereiding & inkoop',s:'Wvb & inkoop',g:'mg',c:'--c-mg'},
+ {k:'uit',n:'Uitvoering & site facilities',s:'Uitvoering & site',g:'mg',c:'--c-mg'},
+ {k:'qa',n:'QA/QC & inspection',s:'QA/QC',g:'mg',c:'--c-mg'},
+ {k:'hse',n:'HSE / veiligheid',s:'HSE',g:'mg',c:'--c-mg'},
+ {k:'com',n:'Commissioning & start-up',s:'Commissioning',g:'mg',c:'--c-mg'},
+ {k:'eq',n:'Process equipment',s:'Process equipment',g:'su',c:'--c-su'},
+ {k:'pi',n:'Piping & mechanical installation',s:'Piping & mech. install',g:'su',c:'--c-su'},
+ {k:'ins',n:'Insulation, painting, scaffolding',s:'Insul./paint/scaffold',g:'su',c:'--c-su'},
+ {k:'ei',n:'E&I installation & instruments',s:'E&I install',g:'su',c:'--c-su'},
+ {k:'cv',n:'Civil partner',s:'Civil partner',g:'su',c:'--c-su'},
+ {k:'ut',n:'Utilities & HVAC',s:'Utilities & HVAC',g:'su',c:'--c-su'},
+ {k:'ak',n:'AK / SG&A',s:'AK / SG&A',g:'ov',c:'--c-ov'},
+ {k:'ri',n:'Risico / onvoorzien',s:'Risico',g:'ov',c:'--c-ov'},
+ {k:'wi',n:'Winst',s:'Winst',g:'ov',c:'--c-ov'}
+];
+const GROUPS={eng:['Engineering','--c-pr'],ia:['Industrial automation','--c-ia'],mg:['Management & site','--c-mg'],su:['Supply & installation','--c-su'],cu:['Custom','--c-cu'],ov:['Overhead, risk, profit','--c-ov']};
+const GSHORT={eng:'Engineering',ia:'Automation',mg:'Mgmt & site',su:'Supply & install',cu:'Custom',ov:'AK, risk, profit'};
+const STD=['eng','ia','mg','su','ov'],ENGONLY=['ePr','ePm','eEi','pme','ak','ri','wi'];
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f1=x=>x.toFixed(1)+'%';
+const eur=x=>x>=1e6?'€'+(x/1e6).toFixed(2)+'M':'€'+Math.round(x/1e3)+'k';
+const fmt=x=>(Math.round(x/10)*10).toLocaleString('en-GB');
+
+/* ---------- item inputs ---------- */
+$('cats').innerHTML=STD.map(g=>`<details class="cat" id="cat_${g}" open><summary><span>${esc(GROUPS[g][0])}</span><span class="num mute" id="sum_${g}"></span></summary>`+
+ `<div class="row catrow" id="r_cat_${g}"><span>Whole category</span><span class="typ num" id="t_cat_${g}"></span><span class="num" id="u_cat_${g}" style="text-align:right;padding-right:6px"></span><span class="eu num" id="e_cat_${g}"></span></div>`+
+ ITEMS.filter(i=>i.g===g).map(i=>`<div class="row" id="r_${i.k}"><span>${esc(i.n)}</span><span class="typ num" id="t_${i.k}"></span><input type="number" inputmode="decimal" min="0" max="100" step="0.1" id="o_${i.k}" aria-label="${esc(i.n)} percent"><span class="eu num" id="e_${i.k}"></span></div>`).join('')+
+ (g==='eng'?'<div class="row" id="r_pre" hidden><span>Pre-engineering (design review)</span><span class="typ">–</span><span class="num" id="u_pre" style="text-align:right;padding-right:6px"></span><span class="eu num" id="e_pre"></span></div>':'')+
+ `<div id="cl_${g}"></div><button type="button" class="btn sm" data-add="${g}">+ Add item to this category</button></details>`).join('');
+function addItem(list,n,v){const d=document.createElement('div');d.className='cu';
+ d.innerHTML='<input type="text" class="cn" placeholder="Item name" maxlength="40" aria-label="Cost item name"><button type="button" class="btn" aria-label="Remove item">✕</button><input type="number" class="cv" inputmode="decimal" min="0" max="100" step="0.1" placeholder="%" aria-label="Share in percent"><span class="eu num"></span>';
+ d.querySelector('.cn').value=n||'';d.querySelector('.cv').value=v||'';
+ d.querySelector('button').onclick=()=>{d.remove();render()};list.appendChild(d)}
+function addCat(n,items){const b=document.createElement('div');b.className='cc';
+ b.innerHTML='<div class="cch"><input type="text" class="ccn" placeholder="Category name" maxlength="30" aria-label="Category name"><button type="button" class="btn" aria-label="Remove category">✕</button></div><div class="mute num ccs"></div><div class="ccl"></div><button type="button" class="btn sm">+ Add item to this category</button>';
+ b.querySelector('.ccn').value=n||'';
+ b.querySelector('.cch button').onclick=()=>{b.remove();render()};
+ b.querySelector(':scope > .btn').onclick=()=>{addItem(b.querySelector('.ccl'));render()};
+ (items&&items.length?items:[{}]).forEach(i=>addItem(b.querySelector('.ccl'),i.n==='Custom item'?'':i.n,i.v));
+ $('ccats').appendChild(b)}
+function readList(el){return [...el.children].filter(r=>r.classList.contains('cu')).map(r=>({n:r.querySelector('.cn').value.trim()||'Custom item',v:Math.max(0,+r.querySelector('.cv').value||0),el:r}))}
+function readCats(){return [...$('ccats').children].map(b=>({n:b.querySelector('.ccn').value.trim()||'Custom category',el:b,items:readList(b.querySelector('.ccl'))}))}
+document.addEventListener('click',e=>{const g=e.target.dataset&&e.target.dataset.add;if(g){addItem($('cl_'+g));render()}});
+$('ccAdd').onclick=()=>{addCat();render()};
+$('clr').onclick=()=>{ITEMS.forEach(i=>$('o_'+i.k).value='');render()};
+
+/* ---------- model ---------- */
+function splitFor(phases,sec){let s=[0,0,0];
+ phases.forEach(p=>{for(let i=0;i<3;i++)s[i]+=DB.phaseW[p]*Math.max(1,DB.split[p][i]+DB.sectorSplit[sec][i])});
+ const t=s[0]+s[1]+s[2];return s.map(x=>x/t*100)}
+function model(){
+ const size=$('size').value,sec=$('sector').value,brown=$('site').value==='brown',mode=$('scope').value;
+ const engOnly=mode==='CB'||mode.endsWith('e'),phases=mode.replace(/[er]$/,'').split('');
+ const app=k=>!engOnly||ENGONLY.includes(k);
+ const engFull=DB.engBase[size]*DB.sectorEng[sec]*(brown?DB.brownEng:1);
+ const wSum=phases.reduce((a,p)=>a+DB.phaseW[p],0),engIn=engFull*wSum/100,sp=splitFor(phases,sec);
+ const raw={ePr:engIn*sp[0]/100,ePm:engIn*sp[1]/100,eEi:engIn*sp[2]/100,pme:engIn*DB.pme};
+ raw.ias=DB.ia[size].ias*DB.iaSec[sec];raw.iah=DB.ia[size].iah*DB.iaSec[sec];
+ const I=Object.assign({},DB.ind[size]);if(sec==='fp')for(const k in DB.fpAdd)I[k]+=DB.fpAdd[k];
+ Object.assign(raw,I);
+ const indSum=Object.values(I).reduce((a,b)=>a+b,0);
+ const dirTot=100-engFull*(1+DB.pme)-raw.ias-raw.iah-indSum;
+ const prof=Object.assign({},DB.direct[sec]);
+ if(brown){const cut=prof.cv*(1-DB.brownCivil);prof.cv-=cut;prof.pi+=cut/2;prof.ei+=cut/2}
+ for(const k in prof)raw[k]=dirTot*prof[k]/100;
+ const typ={};
+ if(engOnly){const A=I.ak+I.ri+I.wi,e=engIn*(1+DB.pme);
+  ITEMS.forEach(i=>typ[i.k]=0);['ePr','ePm','eEi','pme'].forEach(k=>typ[k]=raw[k]/e*(100-A));typ.ak=I.ak;typ.ri=I.ri;typ.wi=I.wi}
+ else{const rs=Object.values(raw).reduce((a,b)=>a+b,0);for(const k in raw)typ[k]=raw[k]/rs*100}
+ // values and pre-engineering
+ const tic=+$('budget').value||0,rate=+$('rate').value||1,feeIn=$('fee').value;
+ const tEng3=typ.ePr+typ.ePm+typ.eEi;
+ const preH=Math.max(0,+$('preH').value||0),preEur=preH*rate;
+ const feeBench=tEng3>0?tic*engIn/tEng3:0;
+ const budget=engOnly?(feeIn!==''?Math.max(0,+feeIn||0):feeBench+preEur):tic;
+ const Xpre=budget>0?Math.min(100,preEur/budget*100):0;
+ // custom categories take their share first, the rest shrinks proportionally
+ const cats=readCats();let X=0;cats.forEach(c=>c.items.forEach(i=>X+=i.v));
+ const avail=100-X-Xpre;
+ const man={},catMan={},pct={};let over=false;
+ ITEMS.forEach(i=>{pct[i.k]=0;if(!app(i.k))return;const v=$('o_'+i.k).value;if(v!==''&&!isNaN(+v))man[i.k]=Math.min(100,Math.max(0,+v))});
+ const G=STD.map(g=>{const std=ITEMS.filter(i=>i.g===g&&app(i.k));if(!std.length)return null;
+  const cv='',cus=readList($('cl_'+g)),free=std.filter(i=>!(i.k in man));
+  const o={g,std,cus,c:cus.reduce((a,i)=>a+i.v,0),M:std.reduce((a,i)=>a+(i.k in man?man[i.k]:0),0),Ft:free.reduce((a,i)=>a+typ[i.k],0),T:std.reduce((a,i)=>a+typ[i.k],0)};
+  if(cv!==''&&!isNaN(+cv)){o.C=Math.min(100,Math.max(0,+cv));catMan[g]=o.C}
+  return o}).filter(Boolean);
+ // categories with their own input are fixed; untouched ones share what is left
+ let pool=avail,freeT=0;
+ G.forEach(o=>{if('C' in o)pool-=o.C;else{pool-=o.M;freeT+=o.Ft}});
+ if(pool<-0.001||(freeT<=0&&pool>0.01))over=true;
+ const sc=freeT>0?Math.max(0,pool)/freeT:0,groups=[];
+ // inside a category: manual and added items are fixed, the untouched items share the rest
+ G.forEach(o=>{const g=o.g,target=('C' in o?o.C-o.M:o.Ft*sc)-o.c;
+  if(target<-0.001||(target>0.01&&o.Ft<=0))over=true;
+  o.std.forEach(i=>pct[i.k]=i.k in man?man[i.k]:o.Ft>0?typ[i.k]/o.Ft*Math.max(0,target):0);
+  const items=o.std.slice();
+  o.cus.forEach((ci,n)=>{const k='c_'+g+n;pct[k]=ci.v;typ[k]=null;items.push({k,n:ci.n,s:ci.n,g,c:GROUPS[g][1],custom:1,el:ci.el})});
+  groups.push({id:g,name:GROUPS[g][0],short:GSHORT[g],col:GROUPS[g][1],typT:o.T,items})});
+ if(Xpre>0){const eg=groups.find(g=>g.id==='eng');if(eg){pct.pre=Xpre;typ.pre=null;const at=eg.items.findIndex(i=>i.custom);
+  eg.items.splice(at<0?eg.items.length:at,0,{k:'pre',n:'Pre-engineering (design review)',s:'Pre-engineering',g:'eng',c:'--c-pe',pre:1})}}
+ const cg=cats.map((c,j)=>({id:'x'+j,name:c.n,short:c.n.length>16?c.n.slice(0,15)+'…':c.n,col:'--c-cu',custom:1,el:c.el,
+  items:c.items.map((ci,n)=>{const k='x'+j+'_'+n;pct[k]=ci.v;typ[k]=null;return {k,n:ci.n,s:ci.n,g:'x'+j,c:'--c-cu',custom:1,el:ci.el}})}));
+ const ovI=groups.findIndex(g=>g.id==='ov');groups.splice(ovI<0?groups.length:ovI,0,...cg);
+ return {typ,pct,man,catMan,groups,over,engOnly,engIn,app,tic,rate,budget,feeIn,feeBench,preH,Xpre,tEng3};
+}
+
+/* ---------- render ---------- */
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function render(){
+ const m=model(),{tic,rate,budget,engOnly,preH}=m,p=m.pct,t=m.typ;
+ $('feeWrap').hidden=!engOnly;$('studyNote').hidden=!engOnly;$('fee').placeholder=Math.round((m.feeBench+preH*rate)/1000)*1000;
+ $('budLbl').textContent=engOnly?'Estimated total value of the project being designed (incl. construction), €':'Offer value, €';
+ $('preOut').textContent=preH>0?`Pre-engineering = ${preH.toLocaleString('en-GB')} h ≈ ${eur(preH*rate)}, shown as its own item under Engineering.`:'';
+ $('r_pre').hidden=!(p.pre>0);$('u_pre').textContent=f1(p.pre||0);$('e_pre').textContent=eur(budget*(p.pre||0)/100);
+ const baseName=engOnly?'engineering value':'offer';
+ $('baseLbl').textContent=baseName;
+ ITEMS.forEach(i=>{$('r_'+i.k).hidden=!m.app(i.k);$('t_'+i.k).textContent=f1(t[i.k]);$('o_'+i.k).placeholder=t[i.k].toFixed(1);$('r_'+i.k).classList.toggle('man',i.k in m.man);$('e_'+i.k).textContent=eur(budget*p[i.k]/100)});
+ STD.forEach(g=>$('cat_'+g).hidden=!m.groups.some(x=>x.id===g));
+ m.groups.forEach(g=>{const s=g.items.reduce((a,i)=>a+p[i.k],0);g.sum=s;
+  const txt=f1(s)+' · '+eur(budget*s/100)+(engOnly&&tic>0?' · '+f1(budget*s/tic)+' of project':'');
+  if(g.custom)g.el.querySelector('.ccs').textContent=txt;else{$('sum_'+g.id).textContent=txt;$('t_cat_'+g.id).textContent=f1(g.typT);$('u_cat_'+g.id).textContent=f1(s);$('e_cat_'+g.id).textContent=eur(budget*s/100);}
+  g.items.forEach(i=>{if(i.custom)i.el.querySelector('.eu').textContent=eur(budget*p[i.k]/100)})});
+ $('over').hidden=!m.over;
+ // KPIs
+ const eng=p.ePr+p.ePm+p.eEi,engEur=budget*eng/100,engH=engEur/rate;
+ const benchPct=engOnly?m.engIn:m.tEng3,benchH0=tic*benchPct/100/rate,benchH=benchH0,lo=benchH0*DB.lo,hi=benchH0*DB.hi;
+ const engG=m.groups.find(g=>g.id==='eng');
+ const preTxt=preH>0?`<br>Pre-engineering separately: ${preH.toLocaleString('en-GB')} h`:'';
+ if(engOnly){const ofProj=tic>0?engEur/tic*100:0;
+  $('kEngL').textContent='Engineering (3 disciplines), two ways of expressing the same hours';
+  $('kEng').innerHTML=f1(ofProj)+' <span style="font-size:14px;font-weight:600">of project value</span><br>'+f1(eng)+' <span style="font-size:14px;font-weight:600">of engineering value</span>';
+  const pv=x=>tic>0?f1(budget*x/tic):'–',catP=engG?engG.sum:eng;
+  $('kEngR').innerHTML='Typical for this scope: '+f1(benchPct)+' of project value, range '+f1(benchPct*DB.lo)+' – '+f1(benchPct*DB.hi)+'.<br><br><b>How the project-value percentages stack up</b><br>Three disciplines (benchmark basis): <b>'+pv(eng)+'</b><br>+ PM engineering'+(p.pre>0?', pre-engineering':'')+(engG&&engG.items.some(i=>i.custom)?', added items':'')+' = Engineering category: <b>'+pv(catP)+'</b><br>+ AK, risk, profit'+(m.groups.some(g=>g.custom)?', own categories':'')+' = Engineering value: <b>'+pv(100)+'</b>';
+  $('kEngH').innerHTML=`Benchmark ≈ <b>${fmt(benchH)} h</b> (${fmt(lo)} – ${fmt(hi)} h) at €${rate}/h<br>Engineering value ${eur(budget)}${m.feeIn!==''?'':' (benchmark)'}: three disciplines ${eur(engEur)} ≈ ${fmt(engH)} h<br>PM engineering on top: ${fmt(budget*p.pme/100/rate)} h${preTxt}`;
+ }else{
+  $('kEngL').textContent='Engineering (3 disciplines) as share of the offer';
+  $('kEng').textContent=f1(eng);
+  $('kEngR').innerHTML='typical '+f1(benchPct)+' · range '+f1(benchPct*DB.lo)+' – '+f1(benchPct*DB.hi)+'<br>Engineering category in the table (with PM engineering'+(p.pre>0?', pre-engineering':'')+'): '+f1(engG?engG.sum:eng);
+  $('kEngH').innerHTML=eng>0?`${eur(engEur)} ≈ <b>${fmt(engH)} h</b> at €${rate}/h<br>Benchmark ${fmt(benchH)} h (${fmt(lo)} – ${fmt(hi)} h)<br>PM engineering on top: ${f1(p.pme)} ≈ ${fmt(budget*p.pme/100/rate)} h${preTxt}`:'No engineering in the offer';
+ }
+ const ds=[['ePr','Process','--c-pr'],['ePm','Piping & mech','--c-pm'],['eEi','E&I','--c-ei']];
+ $('kBar').innerHTML=ds.map(d=>eng>0&&p[d[0]]>0?`<div style="width:${p[d[0]]/eng*100}%;background:var(${d[2]})"></div>`:'').join('');
+ $('kLeg').innerHTML=ds.map(d=>{const sh=eng>0?p[d[0]]/eng*100:0;return `<span class="sw" style="background:var(${d[2]})"></span><span>${d[1]}</span><b>${sh.toFixed(0)}%</b><span>${fmt(budget*p[d[0]]/100/rate)} h</span>`}).join('');
+ // table
+ const pc=x=>engOnly?`<td class="num">${tic>0?(budget*x/tic).toFixed(2)+'%':'–'}</td>`:'';
+ let h=`<tr><th>Cost item</th><th>Typical</th><th>Used</th>${engOnly?'<th>Of project value</th>':''}<th>€</th><th>Hours</th></tr>`,tot=0;
+ m.groups.forEach(g=>{const gt=g.items.reduce((a,i)=>a+(t[i.k]||0),0),gp=g.sum;tot+=gp;
+  h+=`<tr class="g"><td>${esc(g.name)}</td><td class="num">${g.custom?'–':f1(gt)}</td><td class="num">${g.id in m.catMan?'<span class="m">✎</span> ':''}${f1(gp)}</td>${pc(gp)}<td class="num">${eur(budget*gp/100)}</td><td class="num">${g.id==='eng'?fmt(budget*gp/100/rate):''}</td></tr>`;
+  if(g.id==='eng')h+=`<tr><td><i>of which three disciplines (benchmark basis)</i></td><td class="num">${f1(m.tEng3)}</td><td class="num">${f1(eng)}</td>${pc(eng)}<td class="num">${eur(engEur)}</td><td class="num">${fmt(engH)}</td></tr>`;
+  g.items.forEach(i=>{const off=p[i.k]===0,mn=i.k in m.man;
+   h+=`<tr class="${off?'off':''}"><td>${esc(i.n)}</td><td class="num">${t[i.k]==null?'–':f1(t[i.k])}</td><td class="num">${mn?'<span class="m">✎</span> ':''}${f1(p[i.k])}</td>${pc(p[i.k])}<td class="num">${eur(budget*p[i.k]/100)}</td><td class="num">${g.id==='eng'&&!i.custom&&!off?(i.pre?Math.round(budget*p[i.k]/100/rate).toLocaleString('en-GB'):fmt(budget*p[i.k]/100/rate)):''}</td></tr>`})});
+ h+=`<tr class="tot"><td>Total</td><td class="num">100.0%</td><td class="num">${f1(tot)}</td>${pc(tot)}<td class="num">${eur(budget*tot/100)}</td><td></td></tr>`;
+ $('tbl').innerHTML=h;
+ $('flowNote').textContent='Band width = share of the '+baseName+(engOnly?', not of the project value.':'.');
+ sankey(p,m.groups,budget,engOnly);
+ const b3=['ePr','ePm','eEi'].map(k=>benchH0*(m.tEng3>0?t[k]/m.tEng3:0));
+ verdict(b3,benchH,lo,hi,tic,rate,engOnly);
+ try{localStorage.setItem('ehc2',JSON.stringify(state()))}catch(e){}
+}
+
+/* ---------- sankey ---------- */
+function band(x0,a0,b0,x1,a1,b1,col,op){const mx=(x0+x1)/2;
+ return `<path d="M${x0},${a0}C${mx},${a0} ${mx},${a1} ${x1},${a1}L${x1},${b1}C${mx},${b1} ${mx},${b0} ${x0},${b0}Z" fill="${col}" opacity="${op}"/>`}
+function sankey(p,groups,budget,engOnly){
+ const svg=$('sankey'),W=Math.max(300,svg.parentNode.clientWidth-28),narrow=W<560;
+ const gs=groups.map(g=>({g,ls:g.items.filter(i=>p[i.k]>0.05)})).filter(x=>x.ls.length);
+ const n=gs.reduce((a,x)=>a+x.ls.length,0),total=gs.reduce((a,x)=>a+x.ls.reduce((b,l)=>b+p[l.k],0),0);
+ if(!n||total<=0){svg.setAttribute('viewBox',`0 0 ${W} 40`);svg.style.height='40px';svg.innerHTML='<text x="0" y="24">Nothing to show</text>';return}
+ const gap=narrow?20:11,ggap=10,top=10,nw=9,k=(narrow?3.2:4.2)*100/total;
+ const H=Math.round(total*k+gap*(n-1)+ggap*(gs.length-1)+top*2);
+ const x0=0,x1=Math.round(W*(narrow?0.31:0.27)),x2=Math.round(W*(narrow?0.50:0.47));
+ let y=top,out='',lab='';
+ gs.forEach(x=>{const yS=y;x.ls.forEach((l,i)=>{l._y=y;l._h=p[l.k]*k;y+=l._h+(i<x.ls.length-1?gap:0)});
+  x.sum=x.ls.reduce((a,l)=>a+p[l.k],0);x.h=x.sum*k;x.y=(yS+y)/2-x.h/2;y+=ggap+gap});
+ const th=total*k,ty=(H-th)/2;let ta=ty;
+ gs.forEach(x=>{const col=css(x.g.col);
+  out+=band(x0+nw,ta,ta+x.h,x1,x.y,x.y+x.h,col,.35);ta+=x.h;
+  let ga=x.y;
+  x.ls.forEach(l=>{const lc=css(l.c),mid=l._y+l._h/2,tx=x2+nw+5,val=`${p[l.k].toFixed(1)}% · ${eur(budget*p[l.k]/100)}`,nm=esc(l.s);
+   out+=band(x1+nw,ga,ga+l._h,x2,l._y,l._y+l._h,lc,.45);ga+=l._h;
+   out+=`<rect x="${x2}" y="${l._y}" width="${nw}" height="${Math.max(1,l._h)}" fill="${lc}"/>`;
+   lab+=narrow?`<text class="halo num" x="${tx}" y="${mid-2}">${nm}<tspan class="v" x="${tx}" dy="11.5" font-weight="700">${val}</tspan></text>`
+              :`<text class="halo num" x="${tx}" y="${mid+4}">${nm} <tspan font-weight="700">${val}</tspan></text>`});
+  out+=`<rect x="${x1}" y="${x.y}" width="${nw}" height="${Math.max(1,x.h)}" fill="${col}"/>`;
+  const gx=x1-5,gm=x.y+x.h/2;
+  lab+=`<text class="halo gl num" text-anchor="end" x="${gx}" y="${gm-8}">${esc(x.g.short)}<tspan x="${gx}" dy="11.5">${x.sum.toFixed(1)}%</tspan><tspan class="v" x="${gx}" dy="11.5">${eur(budget*x.sum/100)}</tspan></text>`});
+ out+=`<rect x="${x0}" y="${ty}" width="${nw}" height="${th}" fill="${css('--c-tot')}"/>`;
+ lab+=`<text class="halo gl num" x="${x0+nw+5}" y="${ty+12}">${engOnly?'Eng. value':'Offer'}<tspan class="v" x="${x0+nw+5}" dy="11.5">${eur(budget)}</tspan></text>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';svg.innerHTML=out+lab;
+}
+
+/* ---------- user cross-check (against typical) ---------- */
+function chip(dev){const a=Math.abs(dev);return a<=6?['ok','in line']:a<=12?['warn',dev>0?'on the high side':'on the low side']:['bad',dev>0?'well above benchmark':'well below benchmark']}
+function verdict(b3,benchH,lo,hi,base,rate,engOnly){
+ const u=[+$('hP').value||0,+$('hM').value||0,+$('hE').value||0],ut=u[0]+u[1]+u[2],v=$('verd');
+ if(!ut){v.innerHTML='<div class="mute">Fill in your hours to compare them with the benchmark.</div>';return}
+ const uPct=base>0?ut*rate/base*100:0;
+ const cls=ut>=lo&&ut<=hi?['ok','inside the typical range']:ut<lo?[ut<lo*0.8?'bad':'warn','below the typical range']:[ut>hi*1.2?'bad':'warn','above the typical range'];
+ let h=`<div><span class="pill ${cls[0]}">Total: ${cls[1]}.</span> Yours ${ut.toLocaleString('en-GB')} h = ${f1(uPct)} of the ${engOnly?'project value':'offer'}. Benchmark ${fmt(benchH)} h (${fmt(lo)} – ${fmt(hi)} h).</div>`;
+ ['Process','Piping & mech','E&I'].forEach((nm,i)=>{const b=benchH>0?b3[i]/benchH*100:0,us=u[i]/ut*100,d=us-b,c=chip(d);
+  h+=`<div><span class="pill ${c[0]}">${nm}: ${c[1]}.</span> Yours ${us.toFixed(0)}% of hours, benchmark ${b.toFixed(0)}% (${d>=0?'+':''}${d.toFixed(0)} pts).</div>`});
+ v.innerHTML=h;
+}
+
+/* ---------- database tables ---------- */
+const S='<span class="tag s">sourced</span>',J='<span class="tag j">judgement</span>';
+const tr=r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td style="text-align:left">${r[2]}</td></tr>`;
+function dbTables(){
+ $('dbEng').innerHTML='<tr><th>Parameter</th><th>Value</th><th>Basis</th></tr>'+
+ [['Base, small (concept→detailed, 3 disciplines)',DB.engBase.S+'%',S+' [1][2][3][4] upper end'],
+  ['Base, mid',DB.engBase.M+'%',S+' [1][3] 10–15%'],
+  ['Base, large',DB.engBase.L+'%',S+' [2][3][4] 7–10%'],
+  ['Type factor: industry',DB.sectorEng.ind,S+' reference case'],
+  ['Type factor: food & pharma',DB.sectorEng.fp,J+' pharma 12% on large projects [8]'],
+  ['Type factor: district heating',DB.sectorEng.heat,S+' [14] 4–7%, repeatable design'],
+  ['Type factor: water treatment',DB.sectorEng.water,S+' [9] 20% incl. client side'],
+  ['Brownfield factor',DB.brownEng,J+' [4][13] direction only'],
+  ['PM engineering, fraction of engineering',DB.pme,S+' [5] 10–12%'],
+  ['Range low / high',DB.lo+' / '+DB.hi,J]].map(tr).join('');
+ $('dbPh').innerHTML='<tr><th>Phase</th><th>Weight</th><th>Process</th><th>P&amp;M</th><th>E&amp;I</th><th>Basis</th></tr>'+
+ [['Concept','C',J+' [12]'],['Basic','B',S+' [1][12]'],['Detailed','D',S+' [5][6][7]']].map(r=>`<tr><td>${r[0]}</td><td class="num">${DB.phaseW[r[1]]}%</td>${DB.split[r[1]].map(x=>`<td class="num">${x}%</td>`).join('')}<td style="text-align:left">${r[2]}</td></tr>`).join('')+
+ Object.keys(NAMES).map(s=>`<tr><td>Shift: ${esc(NAMES[s])}</td><td></td>${DB.sectorSplit[s].map(x=>`<td class="num">${x>0?'+':''}${x}</td>`).join('')}<td style="text-align:left">${J}</td></tr>`).join('');
+ const rowI=(n,f,b)=>`<tr><td>${n}</td>${['S','M','L'].map(z=>`<td class="num">${f(z)}%</td>`).join('')}<td style="text-align:left">${b}</td></tr>`;
+ $('dbInd').innerHTML='<tr><th>% of total</th><th>Small</th><th>Mid</th><th>Large</th><th>Basis</th></tr>'+
+ rowI('IA software engineering',z=>DB.ia[z].ias,S+' [15] control system ≈ 5% excl. field instruments, 45% non-hardware')+
+ rowI('IA hardware',z=>DB.ia[z].iah,S+' [15] 55% hardware')+
+ `<tr><td>IA type factor: food &amp; pharma × ${DB.iaSec.fp}, water × ${DB.iaSec.water}</td><td colspan="3"></td><td style="text-align:left">${S} [16] water; ${J} food &amp; pharma</td></tr>`+
+ [['PM uitvoering','pmu',J+' [8][10]'],['Werkvoorbereiding & inkoop','wvb',J],['Uitvoering & site facilities','uit',S+' [11] site cost 6%'],['QA/QC & inspection (+'+DB.fpAdd.qa+' food & pharma)','qa',J+' [17] no public base'],['HSE / veiligheid','hse',J],['Commissioning & start-up (+'+DB.fpAdd.com+' food & pharma)','com',S+' [6] up to 5%'],['AK / SG&A','ak',S+' [10][11]'],['Risico / onvoorzien','ri',S+' [11] W&R 5–6% combined'],['Winst','wi',S+' [11] W&R 5–6% combined']].map(r=>rowI(esc(r[0]),z=>DB.ind[z][r[1]],r[2])).join('');
+ $('dbDir').innerHTML='<tr><th>% of supply &amp; install</th><th>Equip.</th><th>Piping</th><th>Insul.</th><th>E&amp;I</th><th>Civil</th><th>Util/HVAC</th><th>Basis</th></tr>'+
+ Object.keys(NAMES).map(s=>{const d=DB.direct[s];return `<tr><td>${esc(NAMES[s])}</td>${['eq','pi','ins','ei','cv','ut'].map(k=>`<td class="num">${d[k]}</td>`).join('')}<td style="text-align:left">${s==='fp'?J+' pharma part from [8]':s==='water'?J+' equipment share from [16]':J}</td></tr>`}).join('')+
+ `<tr><td>Brownfield: civil × ${DB.brownCivil}, rest to piping and E&amp;I</td><td colspan="6"></td><td style="text-align:left">${J}</td></tr>`;
+}
+
+/* ---------- state ---------- */
+const IDS=['size','sector','site','scope','budget','rate','fee','preH','hP','hM','hE'];
+const plain=l=>l.map(i=>({n:i.n,v:i.v}));
+function state(){const s={o:{},oc:{},cu:{},cc:[]};IDS.forEach(i=>s[i]=$(i).value);ITEMS.forEach(i=>{const v=$('o_'+i.k).value;if(v!=='')s.o[i.k]=v});
+ STD.forEach(g=>{const l=readList($('cl_'+g));if(l.length)s.cu[g]=plain(l)});s.cc=readCats().map(c=>({n:c.n,items:plain(c.items)}));return s}
+try{const s=JSON.parse(localStorage.getItem('ehc2')||localStorage.getItem('ehc1')||'null');
+ if(s){if(s.scope==='CBD'||s.scope==='BD')s.scope+='r';
+  if(s.preH===undefined&&s.preD&&s.preN)s.preH=String((+s.preD||0)*8*(+s.preN||0));
+  IDS.forEach(i=>{if(s[i]!==undefined)$(i).value=s[i]});
+  if(s.o)for(const k in s.o)if($('o_'+k))$('o_'+k).value=s.o[k];
+
+  if(s.budget!=='3000000')$('exlbl').textContent='';
+  if(Array.isArray(s.cu)){if(s.cu.length)addCat('Custom',s.cu)}
+  else if(s.cu)for(const g in s.cu)if($('cl_'+g))s.cu[g].forEach(c=>addItem($('cl_'+g),c.n==='Custom item'?'':c.n,c.v));
+  (s.cc||[]).forEach(c=>addCat(c.n==='Custom category'?'':c.n,c.items))}}catch(e){}
+if(!$('sector').value)$('sector').value='fp';if(!$('scope').value)$('scope').value='BDr';
+document.addEventListener('input',e=>{if(e.target.id==='budget')$('exlbl').textContent='';render()});
+window.addEventListener('resize',render);
+dbTables();render();
+</script>
+</body>
+</html>
